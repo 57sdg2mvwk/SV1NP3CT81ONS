@@ -10,7 +10,8 @@ export interface InspectionTextures {
   gantryLogo: THREE.CanvasTexture;
   qcMonitorScreen: THREE.CanvasTexture;
   chinaFlag: THREE.CanvasTexture;
-  exportFlagBadges: THREE.CanvasTexture[];
+  exportFlagCloths: THREE.CanvasTexture[];
+  exportRoutePlaques: THREE.CanvasTexture[];
   inspectorTabletScreen: THREE.CanvasTexture;
   inspectorClipboardSheet: THREE.CanvasTexture;
   updateCartonHub: (hubId: OriginHubId) => void;
@@ -403,24 +404,34 @@ function drawFivePointStar(
 
 function createChinaFlagTexture(maxAnisotropy: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 340;
+  canvas.width = 640;
+  canvas.height = 426;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#DE2910';
-  ctx.fillRect(0, 0, 512, 340);
+  // Deep crimson calibrated for ACESFilmicToneMapping so red stays rich & true
+  const grad = ctx.createLinearGradient(0, 0, 640, 426);
+  grad.addColorStop(0, '#B91C1C');
+  grad.addColorStop(1, '#991B1B');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 640, 426);
 
-  ctx.fillStyle = '#FFDE00';
-  drawFivePointStar(ctx, 88, 88, 42, 16, -Math.PI / 2);
+  // Subtle woven fabric sheen lines
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+  for (let y = 0; y < 426; y += 6) {
+    ctx.fillRect(0, y, 640, 2);
+  }
+
+  ctx.fillStyle = '#FACC15';
+  drawFivePointStar(ctx, 110, 110, 52, 20, -Math.PI / 2);
 
   const smallStars: [number, number, number][] = [
-    [166, 40, -0.35],
-    [194, 74, -0.75],
-    [194, 118, 0.1],
-    [166, 152, 0.45],
+    [208, 50, -0.35],
+    [242, 92, -0.75],
+    [242, 148, 0.1],
+    [208, 190, 0.45],
   ];
   smallStars.forEach(([sx, sy, rot]) => {
-    drawFivePointStar(ctx, sx, sy, 14, 5.5, rot);
+    drawFivePointStar(ctx, sx, sy, 17, 6.8, rot);
   });
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -432,81 +443,123 @@ function createChinaFlagTexture(maxAnisotropy: number): THREE.CanvasTexture {
 
 type ExportDestKind = 'usa' | 'eu' | 'mx';
 
-function createExportBadgeTexture(kind: ExportDestKind, maxAnisotropy: number): THREE.CanvasTexture {
+function createDestFlagClothTexture(kind: ExportDestKind, maxAnisotropy: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 360;
-  canvas.height = 176;
+  canvas.width = 512;
+  canvas.height = 320;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(0, 0, 360, 176);
-
-  ctx.strokeStyle = '#CBD5E1';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(3, 3, 354, 170);
-
-  const fx = 24;
-  const fy = 26;
-  const fw = 132;
-  const fh = 84;
-
   if (kind === 'usa') {
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(fx, fy, fw, fh);
-    const stripeH = fh / 13;
-    ctx.fillStyle = '#B22234';
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillRect(0, 0, 512, 320);
+    const stripeH = 320 / 13;
+    ctx.fillStyle = '#9F1239';
     for (let i = 0; i < 13; i += 2) {
-      ctx.fillRect(fx, fy + i * stripeH, fw, stripeH);
+      ctx.fillRect(0, i * stripeH, 512, stripeH);
     }
-    ctx.fillStyle = '#3C3B6E';
-    ctx.fillRect(fx, fy, fw * 0.45, stripeH * 7);
+    ctx.fillStyle = '#1E3A8A';
+    ctx.fillRect(0, 0, 224, stripeH * 7);
     ctx.fillStyle = '#FFFFFF';
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 4; c++) {
-        ctx.beginPath();
-        ctx.arc(fx + 10 + c * 13, fy + 10 + r * 13, 2, 0, Math.PI * 2);
-        ctx.fill();
+    for (let r = 0; r < 5; r++) {
+      const cols = r % 2 === 0 ? 6 : 5;
+      const offsetX = r % 2 === 0 ? 20 : 38;
+      for (let c = 0; c < cols; c++) {
+        drawFivePointStar(ctx, offsetX + c * 36, 18 + r * 33, 7, 2.8, -Math.PI / 2);
       }
     }
   } else if (kind === 'eu') {
-    ctx.fillStyle = '#003399';
-    ctx.fillRect(fx, fy, fw, fh);
-    ctx.fillStyle = '#FFCC00';
+    ctx.fillStyle = '#0F308C';
+    ctx.fillRect(0, 0, 512, 320);
+    ctx.fillStyle = '#FACC15';
     for (let i = 0; i < 12; i++) {
       const a = (i * Math.PI * 2) / 12;
-      drawFivePointStar(ctx, fx + fw / 2 + Math.cos(a) * 26, fy + fh / 2 + Math.sin(a) * 26, 4.8, 2, -Math.PI / 2);
+      drawFivePointStar(
+        ctx,
+        256 + Math.cos(a) * 98,
+        160 + Math.sin(a) * 98,
+        17,
+        6.8,
+        -Math.PI / 2,
+      );
     }
   } else {
-    ctx.fillStyle = '#006847';
-    ctx.fillRect(fx, fy, fw / 3, fh);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(fx + fw / 3, fy, fw / 3, fh);
-    ctx.fillStyle = '#CE1126';
-    ctx.fillRect(fx + (fw * 2) / 3, fy, fw / 3, fh);
-    ctx.fillStyle = '#8B5A2B';
+    ctx.fillStyle = '#046A38';
+    ctx.fillRect(0, 0, 171, 320);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillRect(171, 0, 170, 320);
+    ctx.fillStyle = '#B91C1C';
+    ctx.fillRect(341, 0, 171, 320);
+
+    // Stylized emblem crest at center
+    ctx.strokeStyle = '#046A38';
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.arc(fx + fw / 2, fy + fh / 2, 10, 0, Math.PI * 2);
+    ctx.arc(256, 176, 36, 0.2, Math.PI - 0.2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#78350F';
+    ctx.beginPath();
+    ctx.ellipse(256, 152, 22, 28, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#B45309';
+    ctx.beginPath();
+    ctx.arc(256, 128, 12, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  ctx.strokeStyle = '#94A3B8';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(fx, fy, fw, fh);
+  // Subtle textile weave shading
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.04)';
+  for (let y = 0; y < 320; y += 6) {
+    ctx.fillRect(0, y, 512, 2);
+  }
 
-  const label = kind === 'usa' ? 'CN → USA' : kind === 'eu' ? 'CN → EUR' : 'CN → MEX';
-  const sub = kind === 'usa' ? 'FOB LOS ANGELES' : kind === 'eu' ? 'FOB ROTTERDAM' : 'FOB MANZANILLO';
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createDestRoutePlaqueTexture(kind: ExportDestKind, maxAnisotropy: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 144;
+  const ctx = canvas.getContext('2d')!;
 
   ctx.fillStyle = '#0F172A';
-  ctx.font = '700 32px "IBM Plex Mono", monospace';
-  ctx.fillText(label, 174, 62);
+  ctx.fillRect(0, 0, 512, 144);
 
-  ctx.fillStyle = '#059669';
-  ctx.font = '700 20px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('QC VERIFICADO', 174, 96);
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(4, 4, 504, 136);
 
-  ctx.fillStyle = '#64748B';
-  ctx.font = '600 17px "IBM Plex Mono", monospace';
-  ctx.fillText(sub, 24, 148);
+  // Left emerald QC status accent bar
+  ctx.fillStyle = '#10B981';
+  ctx.fillRect(18, 22, 10, 100);
+
+  const route = kind === 'usa' ? 'CN → USA' : kind === 'eu' ? 'CN → EUR' : 'CN → MEX';
+  const port =
+    kind === 'usa' ? 'FOB LOS ANGELES · QC OK' : kind === 'eu' ? 'FOB ROTTERDAM · QC OK' : 'FOB MANZANILLO · QC OK';
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '700 44px "IBM Plex Mono", monospace';
+  ctx.fillText(route, 46, 66);
+
+  ctx.fillStyle = '#34D399';
+  ctx.font = '600 22px "IBM Plex Mono", monospace';
+  ctx.fillText(port, 46, 112);
+
+  // Right verified check emblem
+  ctx.strokeStyle = '#10B981';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(454, 58, 24, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(442, 58);
+  ctx.lineTo(451, 67);
+  ctx.lineTo(467, 49);
+  ctx.stroke();
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -625,10 +678,15 @@ export function createInspectionTextures(maxAnisotropy: number): InspectionTextu
   const gantryLogo = createGantryLogoTexture(maxAnisotropy);
   const qcMonitorScreen = createQcMonitorTexture(maxAnisotropy);
   const chinaFlag = createChinaFlagTexture(maxAnisotropy);
-  const exportFlagBadges = [
-    createExportBadgeTexture('usa', maxAnisotropy),
-    createExportBadgeTexture('eu', maxAnisotropy),
-    createExportBadgeTexture('mx', maxAnisotropy),
+  const exportFlagCloths = [
+    createDestFlagClothTexture('usa', maxAnisotropy),
+    createDestFlagClothTexture('eu', maxAnisotropy),
+    createDestFlagClothTexture('mx', maxAnisotropy),
+  ];
+  const exportRoutePlaques = [
+    createDestRoutePlaqueTexture('usa', maxAnisotropy),
+    createDestRoutePlaqueTexture('eu', maxAnisotropy),
+    createDestRoutePlaqueTexture('mx', maxAnisotropy),
   ];
   const inspectorTabletScreen = createTabletScreenTexture(maxAnisotropy);
   const inspectorClipboardSheet = createClipboardSheetTexture(maxAnisotropy);
@@ -642,7 +700,8 @@ export function createInspectionTextures(maxAnisotropy: number): InspectionTextu
     gantryLogo,
     qcMonitorScreen,
     chinaFlag,
-    exportFlagBadges,
+    exportFlagCloths,
+    exportRoutePlaques,
     inspectorTabletScreen,
     inspectorClipboardSheet,
     updateCartonHub: (hubId: OriginHubId) => {
@@ -658,7 +717,8 @@ export function createInspectionTextures(maxAnisotropy: number): InspectionTextu
       gantryLogo.dispose();
       qcMonitorScreen.dispose();
       chinaFlag.dispose();
-      exportFlagBadges.forEach((b) => b.dispose());
+      exportFlagCloths.forEach((b) => b.dispose());
+      exportRoutePlaques.forEach((b) => b.dispose());
       inspectorTabletScreen.dispose();
       inspectorClipboardSheet.dispose();
     },

@@ -126,7 +126,7 @@ export class InspectionSceneController {
     this.rig.root.updateMatrixWorld(true);
     _boundingBox.setFromObject(this.rig.root);
     _boundingBox.getCenter(_boundingCenter);
-    this.rig.root.position.set(-_boundingCenter.x, -_boundingCenter.y, -_boundingCenter.z);
+    this.rig.root.position.set(-_boundingCenter.x, -_boundingCenter.y * 0.92, -_boundingCenter.z);
     this.rig.root.updateMatrixWorld(true);
     _boundingBox.setFromObject(this.rig.root);
     _boundingBox.getBoundingSphere(_boundingSphere);
@@ -148,7 +148,7 @@ export class InspectionSceneController {
     this.controls.dampingFactor = 0.06;
     this.controls.enablePan = false;
     this.controls.enableZoom = true;
-    this.controls.minDistance = this.fitDistance * 0.55;
+    this.controls.minDistance = this.fitDistance * 0.58;
     this.controls.maxDistance = this.fitDistance * 1.65;
     this.controls.minPolarAngle = 0.2;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.04;
@@ -174,7 +174,7 @@ export class InspectionSceneController {
     const vFov = THREE.MathUtils.degToRad(this.camera.fov);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * Math.max(aspect, 0.25));
     const limitingHalfFov = Math.min(vFov / 2, hFov / 2);
-    this.fitDistance = (_boundingSphere.radius / Math.sin(limitingHalfFov)) * 1.12;
+    this.fitDistance = (_boundingSphere.radius / Math.sin(limitingHalfFov)) * 1.18;
   }
 
   private setupLighting(): void {
@@ -216,8 +216,11 @@ export class InspectionSceneController {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
     this.updateFitDistance(aspect);
-    this.controls.minDistance = this.fitDistance * 0.55;
+    this.controls.minDistance = this.fitDistance * 0.58;
     this.controls.maxDistance = this.fitDistance * 1.65;
+    if (this.camera.position.length() < this.fitDistance) {
+      this.camera.position.setLength(this.fitDistance);
+    }
   }
 
   private getCurrentPhaseId(t: number): InspectionPhaseId {
@@ -237,7 +240,7 @@ export class InspectionSceneController {
       rollers,
       chinaFlagMesh,
       chinaFlagBaseZ,
-      exportFlags,
+      exportStations,
       inspectors,
     } = this.rig;
 
@@ -248,8 +251,8 @@ export class InspectionSceneController {
     for (let i = 0; i < flagPos.count; i++) {
       const fx = flagPos.getX(i);
       const wave =
-        Math.sin(fx * 6.5 - this.totalElapsed * 4.2) * (0.045 * (fx / 0.76)) +
-        Math.cos(flagPos.getY(i) * 4.0 - this.totalElapsed * 2.8) * (0.012 * (fx / 0.76));
+        Math.sin(fx * 6.2 - this.totalElapsed * 4.2) * (0.048 * (fx / 0.82)) +
+        Math.cos(flagPos.getY(i) * 4.2 - this.totalElapsed * 2.8) * (0.014 * (fx / 0.82));
       flagPos.setZ(i, chinaFlagBaseZ[i] + wave);
     }
     flagPos.needsUpdate = true;
@@ -390,34 +393,40 @@ export class InspectionSceneController {
       : this.materials.cobaltBeacon;
 
     // -----------------------------------------------------------------------
-    // 7. EMERGING 3D EXPORT DESTINATION FLAG PENNANTS (Phase 4)
+    // 7. ENTERPRISE EXPORT DESTINATION FLAG STATIONS (3D Cloth Wave + Telescopic Lift)
     // -----------------------------------------------------------------------
-    exportFlags.forEach((flagGroup, idx) => {
-      const triggerStart = 11.8 + idx * 0.65;
-      const lifeDuration = 3.6;
-      const localProgress = (t - triggerStart) / lifeDuration;
+    exportStations.forEach((station, idx) => {
+      const { mastGroup, clothMesh, clothBaseZ, socketLed, baseLocalY } = station;
 
-      if (localProgress >= 0 && localProgress <= 1) {
-        flagGroup.visible = true;
-        const rise = easeOutCubic(Math.min(localProgress * 1.4, 1));
-        const fade = localProgress < 0.72 ? 1 : 1 - smoothStepRange(localProgress, 0.72, 1.0);
-        const scalePop = easeOutCubic(Math.min(localProgress * 5, 1)) * (0.85 + fade * 0.15);
-
-        flagGroup.position.set(
-          2.64 + idx * 0.46,
-          2.05 + rise * 0.95 + Math.sin(this.totalElapsed * 2.5 + idx) * 0.04,
-          -0.46 + idx * 0.46,
-        );
-        flagGroup.scale.setScalar(Math.max(scalePop, 0.001));
-        flagGroup.lookAt(
-          this.camera.position.x,
-          this.rig.root.position.y + flagGroup.position.y,
-          this.camera.position.z,
-        );
-        this.materials.exportFlagMats[idx].opacity = fade;
-      } else {
-        flagGroup.visible = false;
+      // Continuous realistic 3D wind ripple on every destination flag
+      const cPos = clothMesh.geometry.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < cPos.count; i++) {
+        const fx = cPos.getX(i);
+        const wave =
+          Math.sin(fx * 7.2 - this.totalElapsed * 4.0 + idx * 1.1) * (0.036 * (fx / 0.56)) +
+          Math.cos(cPos.getY(i) * 4.5 - this.totalElapsed * 2.7 + idx) * (0.01 * (fx / 0.56));
+        cPos.setZ(i, clothBaseZ[i] + wave);
       }
+      cPos.needsUpdate = true;
+
+      // Telescope smoothly upward & illuminate emerald socket upon QC PASS container loading
+      const triggerStart = 11.4 + idx * 0.55;
+      const isReleased = t >= triggerStart && t <= 15.7;
+      let targetLift = 0;
+      if (isReleased) {
+        if (t < triggerStart + 0.55) {
+          targetLift = easeOutCubic(smoothStepRange(t, triggerStart, triggerStart + 0.55));
+        } else if (t > 15.2) {
+          targetLift = 1 - easeInOutCubic(smoothStepRange(t, 15.2, 15.75));
+        } else {
+          targetLift = 1;
+        }
+      }
+
+      const currentScaleY = THREE.MathUtils.damp(mastGroup.scale.y, 0.78 + targetLift * 0.24, 6, delta);
+      mastGroup.scale.set(0.88 + targetLift * 0.12, currentScaleY, 1);
+      mastGroup.position.y = baseLocalY + targetLift * 0.12;
+      socketLed.material = targetLift > 0.35 ? this.materials.emeraldPass : this.materials.cobaltBeacon;
     });
 
     // -----------------------------------------------------------------------

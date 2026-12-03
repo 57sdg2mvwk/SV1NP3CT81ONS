@@ -32,7 +32,8 @@ export interface InspectionMaterials {
   gantryLogoPlate: THREE.MeshStandardMaterial;
   qcMonitorPlate: THREE.MeshBasicMaterial;
   chinaFlagMat: THREE.MeshStandardMaterial;
-  exportFlagMats: THREE.MeshBasicMaterial[];
+  exportFlagClothMats: THREE.MeshStandardMaterial[];
+  exportRoutePlaqueMats: THREE.MeshBasicMaterial[];
   platformTile: THREE.MeshStandardMaterial;
   inspectorCoat: THREE.MeshStandardMaterial;
   inspectorShirtNavy: THREE.MeshStandardMaterial;
@@ -269,18 +270,25 @@ export function createInspectionMaterials(
 
   const chinaFlagMat = new THREE.MeshStandardMaterial({
     map: textures.chinaFlag,
-    roughness: 0.65,
-    metalness: 0.05,
+    roughness: 0.84,
+    metalness: 0.0,
     side: THREE.DoubleSide,
   });
 
-  const exportFlagMats = textures.exportFlagBadges.map(
+  const exportFlagClothMats = textures.exportFlagCloths.map(
+    (tex) =>
+      new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: 0.84,
+        metalness: 0.0,
+        side: THREE.DoubleSide,
+      }),
+  );
+
+  const exportRoutePlaqueMats = textures.exportRoutePlaques.map(
     (tex) =>
       new THREE.MeshBasicMaterial({
         map: tex,
-        transparent: true,
-        opacity: 1,
-        side: THREE.DoubleSide,
       }),
   );
 
@@ -456,7 +464,8 @@ export function createInspectionMaterials(
     inspectorSafetyLens,
     inspectorScreen,
     inspectorClipboardPaper,
-    ...exportFlagMats,
+    ...exportFlagClothMats,
+    ...exportRoutePlaqueMats,
     edgeDark,
     edgeLight,
   ];
@@ -492,7 +501,8 @@ export function createInspectionMaterials(
     gantryLogoPlate,
     qcMonitorPlate,
     chinaFlagMat,
-    exportFlagMats,
+    exportFlagClothMats,
+    exportRoutePlaqueMats,
     platformTile,
     inspectorCoat,
     inspectorShirtNavy,

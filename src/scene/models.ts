@@ -44,7 +44,13 @@ export interface InspectionStageRig {
       pins: THREE.Group;
     };
   };
-  exportFlags: THREE.Group[];
+  exportStations: {
+    mastGroup: THREE.Group;
+    clothMesh: THREE.Mesh;
+    clothBaseZ: Float32Array;
+    socketLed: THREE.Mesh;
+    baseLocalY: number;
+  }[];
   dispatchBay: {
     group: THREE.Group;
     pallet: THREE.Group;
@@ -146,38 +152,56 @@ export function buildInspectionStageRig(materials: InspectionMaterials): Inspect
   }
 
   // =========================================================================
-  // 1B. CHINA ORIGIN FLAG STANDARD (Intake corner x = -2.85, z = -0.98)
+  // 1B. CHINA ORIGIN FLAG MONUMENT (Intake corner x = -2.85, z = -0.98)
   // =========================================================================
   const chinaMastGroup = new THREE.Group();
   chinaMastGroup.position.set(-2.85, 0, -0.98);
   root.add(chinaMastGroup);
 
-  const mastBaseGeo = trackGeo(new THREE.CylinderGeometry(0.08, 0.11, 0.08, 20));
-  const mastBase = new THREE.Mesh(mastBaseGeo, materials.graphiteHousing);
-  mastBase.position.y = 0.04;
-  addEdges(mastBase, materials.edgeLight);
-  chinaMastGroup.add(mastBase);
+  const mastPlinthGeo = trackGeo(new THREE.CylinderGeometry(0.14, 0.17, 0.06, 24));
+  const mastPlinth = new THREE.Mesh(mastPlinthGeo, materials.graphiteHousing);
+  mastPlinth.position.y = 0.03;
+  addEdges(mastPlinth, materials.edgeLight);
+  chinaMastGroup.add(mastPlinth);
 
-  const mastPoleGeo = trackGeo(new THREE.CylinderGeometry(0.025, 0.025, 2.05, 16));
+  const mastCollarGeo = trackGeo(new THREE.CylinderGeometry(0.08, 0.11, 0.06, 24));
+  const mastCollar = new THREE.Mesh(mastCollarGeo, materials.aluminumBrushed);
+  mastCollar.position.y = 0.09;
+  chinaMastGroup.add(mastCollar);
+
+  const mastAccentGeo = trackGeo(new THREE.CylinderGeometry(0.084, 0.084, 0.018, 24));
+  const mastAccent = new THREE.Mesh(mastAccentGeo, materials.cobaltBeacon);
+  mastAccent.position.y = 0.068;
+  chinaMastGroup.add(mastAccent);
+
+  const mastPoleGeo = trackGeo(new THREE.CylinderGeometry(0.022, 0.03, 2.1, 18));
   const mastPole = new THREE.Mesh(mastPoleGeo, materials.aluminumBrushed);
-  mastPole.position.y = 1.045;
+  mastPole.position.y = 1.15;
   chinaMastGroup.add(mastPole);
 
   const finialGeo = trackGeo(new THREE.SphereGeometry(0.048, 16, 16));
   const finial = new THREE.Mesh(finialGeo, materials.copperPin);
-  finial.position.y = 2.08;
+  finial.position.y = 2.22;
   chinaMastGroup.add(finial);
 
-  const chinaFlagGeo = trackGeo(new THREE.PlaneGeometry(0.76, 0.5, 14, 6));
-  // Shift flag so left edge attaches cleanly to mast pole
-  chinaFlagGeo.translate(0.38, 0, 0);
+  // Pole attachment rings
+  const ringGeo = trackGeo(new THREE.TorusGeometry(0.028, 0.006, 8, 16));
+  ringGeo.rotateX(Math.PI / 2);
+  [1.64, 2.08].forEach((ry) => {
+    const ring = new THREE.Mesh(ringGeo, materials.copperPin);
+    ring.position.y = ry;
+    chinaMastGroup.add(ring);
+  });
+
+  const chinaFlagGeo = trackGeo(new THREE.PlaneGeometry(0.82, 0.54, 22, 10));
+  chinaFlagGeo.translate(0.41, 0, 0);
   const posAttr = chinaFlagGeo.attributes.position as THREE.BufferAttribute;
   const chinaFlagBaseZ = new Float32Array(posAttr.count);
   for (let i = 0; i < posAttr.count; i++) {
     chinaFlagBaseZ[i] = posAttr.getZ(i);
   }
   const chinaFlagMesh = new THREE.Mesh(chinaFlagGeo, materials.chinaFlagMat);
-  chinaFlagMesh.position.set(0.025, 1.76, 0);
+  chinaFlagMesh.position.set(0.024, 1.86, 0);
   chinaMastGroup.add(chinaFlagMesh);
 
   // =========================================================================
@@ -659,25 +683,95 @@ export function buildInspectionStageRig(materials: InspectionMaterials): Inspect
   });
 
   // =========================================================================
-  // 6. EMERGING 3D EXPORT DESTINATION FLAG PENNANTS (Cleanly above container top)
+  // 6. ENTERPRISE EXPORT DESTINATION FLAG ARRAY (Anchored on Container Frame)
   // =========================================================================
-  const exportFlags: THREE.Group[] = [];
-  const badgeGeo = trackGeo(new THREE.PlaneGeometry(0.94, 0.46));
-  const stemGeo = trackGeo(new THREE.CylinderGeometry(0.012, 0.012, 0.36, 10));
+  const exportHeaderGeo = trackGeo(new THREE.BoxGeometry(2.18, 0.075, 0.16));
+  const exportHeader = new THREE.Mesh(exportHeaderGeo, materials.graphiteHousing);
+  exportHeader.position.set(0, contHeight + 0.075, -contDepth / 2);
+  addEdges(exportHeader, materials.edgeLight);
+  containerGroup.add(exportHeader);
 
-  materials.exportFlagMats.forEach((mat, idx) => {
-    const flagGroup = new THREE.Group();
-    const frontCard = new THREE.Mesh(badgeGeo, mat);
-    flagGroup.add(frontCard);
+  const exportStations: InspectionStageRig['exportStations'] = [];
+  const socketBaseGeo = trackGeo(new THREE.CylinderGeometry(0.062, 0.074, 0.08, 18));
+  const socketLedGeo = trackGeo(new THREE.CylinderGeometry(0.065, 0.065, 0.022, 18));
+  const destPoleGeo = trackGeo(new THREE.CylinderGeometry(0.016, 0.02, 0.9, 14));
+  const destFinialGeo = trackGeo(new THREE.SphereGeometry(0.032, 14, 14));
+  const destRingGeo = trackGeo(new THREE.TorusGeometry(0.02, 0.0045, 8, 14));
+  destRingGeo.rotateX(Math.PI / 2);
+  const plaqueFrameGeo = trackGeo(new THREE.BoxGeometry(0.55, 0.165, 0.026));
+  const plaqueFaceGeo = trackGeo(new THREE.PlaneGeometry(0.52, 0.145));
 
-    const stem = new THREE.Mesh(stemGeo, materials.steelRoller);
-    stem.position.y = -0.38;
-    flagGroup.add(stem);
+  const socketXOffsets = [-0.82, -0.14, 0.54];
 
-    flagGroup.position.set(2.64 + idx * 0.46, 2.3, -0.46 + idx * 0.46);
-    flagGroup.visible = false;
-    root.add(flagGroup);
-    exportFlags.push(flagGroup);
+  materials.exportFlagClothMats.forEach((clothMat, idx) => {
+    const sx = socketXOffsets[idx];
+
+    // Fixed socket anchored onto the container header bar
+    const socket = new THREE.Mesh(socketBaseGeo, materials.aluminumBrushed);
+    socket.position.set(sx, contHeight + 0.14, -contDepth / 2);
+    containerGroup.add(socket);
+
+    const socketLed = new THREE.Mesh(socketLedGeo, materials.cobaltBeacon);
+    socketLed.position.set(sx, contHeight + 0.18, -contDepth / 2);
+    containerGroup.add(socketLed);
+
+    // Telescoping Flag Mast Group
+    const baseLocalY = contHeight + 0.16;
+    const mastGroup = new THREE.Group();
+    mastGroup.position.set(sx, baseLocalY, -contDepth / 2);
+    containerGroup.add(mastGroup);
+
+    const destPole = new THREE.Mesh(destPoleGeo, materials.aluminumBrushed);
+    destPole.position.y = 0.45;
+    mastGroup.add(destPole);
+
+    const destFinial = new THREE.Mesh(destFinialGeo, materials.copperPin);
+    destFinial.position.y = 0.92;
+    mastGroup.add(destFinial);
+
+    [0.52, 0.85].forEach((ry) => {
+      const dRing = new THREE.Mesh(destRingGeo, materials.copperPin);
+      dRing.position.y = ry;
+      mastGroup.add(dRing);
+    });
+
+    // Subdivided 3D waving destination flag cloth (flush within container frame)
+    const flagGeo = trackGeo(new THREE.PlaneGeometry(0.56, 0.35, 16, 8));
+    flagGeo.translate(0.28, 0, 0);
+    const fPos = flagGeo.attributes.position as THREE.BufferAttribute;
+    const clothBaseZ = new Float32Array(fPos.count);
+    for (let i = 0; i < fPos.count; i++) {
+      clothBaseZ[i] = fPos.getZ(i);
+    }
+    const clothMesh = new THREE.Mesh(flagGeo, clothMat);
+    clothMesh.position.set(0.018, 0.685, 0);
+    mastGroup.add(clothMesh);
+
+    // Double-sided dark-slate Route Plaque mounted cleanly on mast below the flag
+    const plaqueGroup = new THREE.Group();
+    plaqueGroup.position.set(0.275, 0.29, 0);
+    mastGroup.add(plaqueGroup);
+
+    const plaqueFrame = new THREE.Mesh(plaqueFrameGeo, materials.graphiteHousing);
+    addEdges(plaqueFrame, materials.edgeLight);
+    plaqueGroup.add(plaqueFrame);
+
+    const plaqueFront = new THREE.Mesh(plaqueFaceGeo, materials.exportRoutePlaqueMats[idx]);
+    plaqueFront.position.z = 0.015;
+    plaqueGroup.add(plaqueFront);
+
+    const plaqueBack = new THREE.Mesh(plaqueFaceGeo, materials.exportRoutePlaqueMats[idx]);
+    plaqueBack.rotation.y = Math.PI;
+    plaqueBack.position.z = -0.015;
+    plaqueGroup.add(plaqueBack);
+
+    exportStations.push({
+      mastGroup,
+      clothMesh,
+      clothBaseZ,
+      socketLed,
+      baseLocalY,
+    });
   });
 
   // =========================================================================
@@ -790,7 +884,7 @@ export function buildInspectionStageRig(materials: InspectionMaterials): Inspect
         pins: pinsGroup,
       },
     },
-    exportFlags,
+    exportStations,
     dispatchBay: {
       group: dispatchBayGroup,
       pallet: palletGroup,
