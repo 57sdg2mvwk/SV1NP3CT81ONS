@@ -1,0 +1,6 @@
+{
+  "name": "OrigenQC — Animación 3D de Inspección de Origen",
+  "description": "Animación UI 3D cuadrada de logística e inspecciones de calidad en origen sobre fondo blanco limpio sin sombras.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
